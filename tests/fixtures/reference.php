@@ -124,7 +124,7 @@ foreach ($cases as $name => $make) {
 
         return true;
     });
-    $result['loaders'][$name] = ['control' => $clean($loader->buildControlFile()), 'command' => $clean($command)];
+    $result['loaders'][$name] = ['control' => $clean($loader->buildControlFile()), 'command' => $clean(implode(' ', $command))];
 }
 
 $path = $work.'/out.csv';

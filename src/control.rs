@@ -5,7 +5,7 @@ use std::fmt::{self, Display, Write as _};
 /// The table loading method.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
-    /// Produces `TRUNCATE`, as in the PHP package. It empties the table.
+    /// Requires an empty table. SQL*Loader fails if it has rows.
     Insert,
     /// Adds rows to the table.
     #[default]
@@ -19,9 +19,10 @@ pub enum Mode {
 impl Display for Mode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
+            Self::Insert => "INSERT",
             Self::Append => "APPEND",
             Self::Replace => "REPLACE",
-            Self::Insert | Self::Truncate => "TRUNCATE",
+            Self::Truncate => "TRUNCATE",
         })
     }
 }

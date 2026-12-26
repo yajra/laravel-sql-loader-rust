@@ -123,7 +123,7 @@ async fn loads() {
         ]
     );
 
-    // A rejected row exits with 2 and keeps the good row. The files go away.
+    // A rejected row exits with 2 and keeps the good row. The data files stay.
     fs::write(path("bad.csv"), "Three,3\nBad,abc\n").unwrap();
     let mut load = loader
         .make()
@@ -136,14 +136,29 @@ async fn loads() {
     assert_eq!(load.execute().await.unwrap().exit_code(), Some(2));
     assert!(!load.successful());
     assert!(load.logs().contains("ORA-01722"), "{}", load.logs());
-    assert!(!directory.path().join("bad.csv").exists());
-    assert!(!directory.path().join("bad.bad").exists());
+    assert!(directory.path().join("bad.csv").exists());
+    assert!(directory.path().join("bad.bad").exists());
     assert_eq!(rows(&oracle, SELECT).await.len(), 3);
 
-    // Insert truncates. Rows can come from the control file.
+    // Insert fails when the table has rows and keeps them.
+    fs::write(path("kept.csv"), "Four,4\n").unwrap();
     let mut load = loader
         .make()
         .mode(Mode::Insert)
+        .in_file(path("kept.csv"))
+        .into_table("rs_loads", ["name", "dept_id"])
+        .delete_files_after_run();
+    load.execute().await.unwrap();
+    assert!(!load.successful());
+    let messages = load.logs() + &load.output() + &load.error_output();
+    assert!(messages.contains("SQL*Loader-601"), "{messages}");
+    assert!(directory.path().join("kept.csv").exists());
+    assert_eq!(rows(&oracle, SELECT).await.len(), 3);
+
+    // Truncate replaces them. Rows can come from the control file.
+    let mut load = loader
+        .make()
+        .mode(Mode::Truncate)
         .begin_data([row!["Jim, K", 4], row!["Joe", 5]])
         .into_table("rs_loads", ["name", "dept_id"]);
     load.execute().await.unwrap();
@@ -155,18 +170,23 @@ async fn loads() {
         .collect();
     assert_eq!(names, ["Jim, K", "Joe"]);
 
-    // The first of several files has the headers. The other connection's
-    // password needs quoting.
+    // Insert loads into an empty table. The first of several files has the
+    // headers, the other connection's password needs quoting and so does the
+    // log path.
+    fs::create_dir(path("my \\logs")).unwrap();
     fs::write(path("part-1.csv"), "name,dept_id\nA,1\n").unwrap();
     fs::write(path("part-2.csv"), "B,2\n").unwrap();
     let mut load = loader
         .make()
         .connection("backup")
+        .mode(Mode::Insert)
+        .logs_to(path("my \\logs/load"))
         .in_file(path("part-*.csv"))
         .with_headers()
         .into_table("rs_loads", []);
     load.execute().await.unwrap();
     let logs = load.logs();
+    assert!(directory.path().join("my \\logs/load.log").exists());
     assert!(load.successful(), "{} {logs}", load.output());
     assert_eq!(rows(&backup, SELECT).await.len(), 2, "{logs}");
     assert_eq!(rows(&oracle, SELECT).await.len(), 2);

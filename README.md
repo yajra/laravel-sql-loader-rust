@@ -1,6 +1,6 @@
 # SQL*Loader for Laravel for Rust
 
-Load CSV files, or rows from memory, into Oracle with `sqlldr` from [Laravel for Rust](https://github.com/laravel/rust-framework) 0.5. This crate ports [yajra/laravel-sql-loader](https://github.com/yajra/laravel-sql-loader) at [c34713e](https://github.com/yajra/laravel-sql-loader/tree/c34713e8e05cc5802a7e7235c53d61457f6eed1b). It generates the same control files, checked against output recorded from the PHP package.
+Load CSV files, or rows from memory, into Oracle with `sqlldr` from [Laravel for Rust](https://github.com/laravel/rust-framework) 0.5. This crate ports [yajra/laravel-sql-loader](https://github.com/yajra/laravel-sql-loader) [v1.11.1](https://github.com/yajra/laravel-sql-loader/tree/v1.11.1). It generates the same control files, checked against output recorded from the PHP package.
 
 ## Installation
 
@@ -85,15 +85,15 @@ The [example application](examples/employees/src/main.rs) has this route. Set `D
 | `options(["load=1000"])` | Set `sqlldr` options. `with_headers` replaces them with `skip=1`. |
 | `in_file(path)`, `in_file_with(InputFile { .. })` | Add a data file. Paths may use `*` and `?`. The second form sets bad and discard files. |
 | `begin_data(rows)` | Load rows from the control file instead. |
-| `mode(Mode::Truncate)` | `Append` is the default. `Replace`, `Truncate` and `Insert` remove existing rows. |
+| `mode(Mode::Truncate)` | `Append` is the default. `Replace` and `Truncate` remove existing rows. `Insert` fails if the table has rows. |
 | `with_headers()` | Use the first record as the field list. |
 | `constants(["file_id CONSTANT 1"])` | Add fields that are not in the file. |
 | `into_table(table, columns)`, `into_table_with(table, columns, configure)` | Add a table. The second form changes delimiters, `WHEN`, CSV format and date formats. |
 | `date_format(format)` | The default is `YYYY-MM-DD"T"HH24:MI:SS."000000Z"`. |
 | `characterset(name)`, `connection(name)`, `disk(name)` | Override the configuration for one load. |
-| `control_file_name(name)`, `logs_to(path)` | Name the control file and log. |
+| `control_file_name(name)`, `logs_to(path)` | Name the control file and log. The log directory must exist. |
 | `timeout(duration)`, `forever()` | The default is one hour. |
-| `delete_files_after_run()` | Delete generated files **and the input files** after `sqlldr` exits. Files matched by a wildcard are kept. |
+| `delete_files_after_run()` | Delete the control file and log after `sqlldr` exits **and, if the load was successful, the input, bad and discard files**. Files matched by a wildcard are kept. |
 | `control_file()`, `debug()` | Inspect a load without running it. |
 | `result()`, `successful()`, `output()`, `error_output()`, `logs()` | Inspect a finished load. |
 
@@ -109,14 +109,12 @@ loader
     .await?;
 ```
 
-Paths, columns, constants and other clauses are written to the control file as given. Build them from trusted input. The Oracle password is an argument of the `sqlldr` process, as it is in PHP, so other users of the same machine may see it while a load runs.
+Paths, columns, constants and other clauses are written to the control file as given. Build them from trusted input. The Oracle password is an argument of the `sqlldr` process, as it is in PHP, so other users of the same machine may see it while a load runs. Errors from `execute` and the text from `debug` hide the password.
 
 ## Differences from the PHP package
 
-- `Mode::Insert` produces `TRUNCATE` and empties the table, **as it does in PHP**.
-- `logs_to` passes its path to `sqlldr`. PHP reads that path but never tells `sqlldr` to write it.
-- With a wildcard, headers come from the first file that matches. PHP reads the first file in the directory and its subdirectories, even if it does not match.
-- `sqlldr` starts without a shell. Passwords with characters such as `@` or `/` work, and errors and `debug` hide the password. A missing executable is an error rather than exit code 127.
+- The `ProcessResult` from `execute` and `result` contains the password in `command()`, in its debug output and in the error from `ensure_successful`, so do not log them. PHP hides it in `command()` and in the exception from `throw()`.
+- A missing executable is always an error. In PHP it may be an exit code, depending on the platform.
 - The connect string uses the connection's TNS alias or service name when it has one. PHP always uses `database`.
 
 ## Development

@@ -17,6 +17,7 @@ use std::{
     time::Duration,
 };
 
+const NULL_DEVICE: &str = if cfg!(windows) { "NUL" } else { "/dev/null" };
 const DATE_FORMAT: &str = r#"YYYY-MM-DD"T"HH24:MI:SS."000000Z""#;
 
 /// Builds and runs one SQL*Loader command. Builder methods keep the first
@@ -129,9 +130,17 @@ impl Loader {
         self
     }
 
-    /// Write the SQL*Loader log to a filesystem path.
+    /// Write the SQL*Loader log to a filesystem path. The directory must
+    /// exist. SQL*Loader adds `.log` to a file name without an extension.
     pub fn logs_to(mut self, path: impl Into<PathBuf>) -> Self {
-        self.log = Some(path.into());
+        let mut path = path.into();
+        let named = path
+            .file_name()
+            .is_some_and(|name| !name.as_encoded_bytes().contains(&b'.'));
+        if named && path != Path::new(NULL_DEVICE) {
+            path.as_mut_os_string().push(".log");
+        }
+        self.log = (!path.as_os_str().is_empty()).then_some(path);
         self
     }
 
@@ -165,10 +174,11 @@ impl Loader {
         self
     }
 
-    /// Delete the control file, log, input files, bad files and discard files
-    /// after SQL*Loader exits, even if it rejected rows. Files matched by a
-    /// wildcard are kept, as is everything when SQL*Loader cannot start or
-    /// times out. Read the log with [`logs`](Self::logs).
+    /// Delete the control file and log after SQL*Loader exits. If the load was
+    /// successful, also delete the input files, bad files and discard files,
+    /// except input files matched by a wildcard. Everything is kept when
+    /// SQL*Loader cannot start or times out. Read the log with
+    /// [`logs`](Self::logs).
     pub fn delete_files_after_run(mut self) -> Self {
         self.delete_files = true;
         self
@@ -368,8 +378,8 @@ impl Loader {
             .clone();
         let arguments = vec![
             format!("userid={}", user_id(&config)),
-            format!("control={}", path.display()),
-            format!("log={}", log.display()),
+            format!("control={}", quote_path(&path.to_string_lossy())),
+            format!("log={}", quote_path(&log.to_string_lossy())),
         ];
         Ok(Command {
             control,
@@ -389,7 +399,8 @@ impl Loader {
 
     /// Write the control file and run SQL*Loader. Like other processes, a
     /// nonzero exit is a result rather than an error. SQL*Loader exits with 2
-    /// when it rejects rows, so check [`successful`](Self::successful).
+    /// when it rejects rows, so check [`successful`](Self::successful). The
+    /// result's command contains the password, so do not log it.
     pub async fn execute(&mut self) -> laravel::Result<&ProcessResult> {
         self.result = None;
         self.logs = None;
@@ -419,15 +430,18 @@ impl Loader {
 
     fn delete_generated(&self, log: &Path) -> io::Result<()> {
         let mut paths = vec![log];
-        for file in &self.files {
-            if !wildcard(&file.path) {
-                paths.push(file.path.as_ref());
+        // Keep the data files when rows were not loaded or were rejected.
+        if self.successful() {
+            for file in &self.files {
+                if !wildcard(&file.path) {
+                    paths.push(file.path.as_ref());
+                }
+                paths.extend(file.bad_file.as_ref().map(Path::new));
+                paths.extend(file.discard_file.as_ref().map(Path::new));
             }
-            paths.extend(file.bad_file.as_ref().map(Path::new));
-            paths.extend(file.discard_file.as_ref().map(Path::new));
         }
         let mut failed = Ok(());
-        for path in paths {
+        for path in paths.into_iter().filter(|path| path.is_file()) {
             match fs::remove_file(path) {
                 Err(error) if error.kind() != io::ErrorKind::NotFound => failed = Err(error),
                 _ => {}
@@ -464,7 +478,7 @@ impl Loader {
         Ok(text)
     }
 
-    /// The finished process.
+    /// The finished process. Its command contains the password.
     pub fn result(&self) -> laravel::Result<&ProcessResult> {
         self.result
             .as_ref()
@@ -502,6 +516,9 @@ impl Loader {
 }
 
 fn read_log(path: &Path) -> Option<String> {
+    if !path.is_file() {
+        return None;
+    }
     let bytes = fs::read(path).ok()?;
     Some(String::from_utf8_lossy(&bytes).into_owned())
 }
@@ -565,21 +582,56 @@ fn connect_string(config: &OracleConfig) -> String {
     format!("{}:{}/{database}", config.host, config.port)
 }
 
-/// SQL*Loader splits this value on slashes and at signs, so a password holding
-/// other punctuation is quoted.
-fn user_id(config: &OracleConfig) -> String {
-    let simple = |c: char| c.is_alphanumeric() || "_$#.!*+=-".contains(c);
-    let quote = if config.password.chars().all(simple) {
-        ""
-    } else {
-        "\""
-    };
+/// SQL*Loader splits this value on slashes and at signs, so a password that is
+/// not a plain identifier is quoted.
+pub(crate) fn user_id(config: &OracleConfig) -> String {
     format!(
-        "{}/{quote}{}{quote}@{}",
+        "{}/{}@{}",
         config.username,
-        config.password,
+        quote_password(&config.password),
         connect_string(config)
     )
+}
+
+fn quote_password(password: &str) -> String {
+    let simple = password
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || "_$#".contains(c))
+        && !password.starts_with(|c: char| !c.is_ascii_alphabetic());
+    let quoted = password.len() > 1 && password.starts_with('"') && password.ends_with('"');
+    if simple || quoted {
+        return password.into();
+    }
+    // SQL*Loader reads backslashes as escapes only before a quote, including
+    // the closing one.
+    let mut out = String::from("\"");
+    let mut backslashes = 0;
+    for c in password.chars().chain(['"']) {
+        if matches!(c, '"' | '\'') {
+            out.extend(std::iter::repeat_n('\\', backslashes));
+        }
+        backslashes = if c == '\\' { backslashes + 1 } else { 0 };
+        out.push(c);
+    }
+    out
+}
+
+/// Quote a path that SQL*Loader would split into several values.
+fn quote_path(path: &str) -> String {
+    // Backslashes are escapes, but on Windows they separate directories.
+    let path = if cfg!(windows) {
+        path.to_owned()
+    } else {
+        path.replace('\\', "\\\\")
+    };
+    let special = |c: char| c.is_ascii_whitespace() || "\u{b},=()'\"".contains(c);
+    if !path.contains(special) {
+        path
+    } else if path.contains('\'') {
+        format!("\"{path}\"")
+    } else {
+        format!("'{path}'")
+    }
 }
 
 /// Hide the password in a command, however its shell quoting was written.

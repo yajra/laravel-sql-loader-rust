@@ -104,7 +104,7 @@
             "command": "/usr/local/bin/sqlldr userid=app/secret@db.test:1521/XE control={work}/disk/load.ctl log={work}/disk/load.log"
         },
         "insert": {
-            "control": "OPTIONS()\nLOAD DATA\nCHARACTERSET WE8ISO8859P1\nINFILE *\nTRUNCATE\nINTO TABLE \"USERS\"\nFIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n  id\n)\n\n",
+            "control": "OPTIONS()\nLOAD DATA\nCHARACTERSET WE8ISO8859P1\nINFILE *\nINSERT\nINTO TABLE \"USERS\"\nFIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n  id\n)\n\n",
             "command": "/usr/local/bin/sqlldr userid=app/secret@db.test:1521/XE control={work}/disk/load.ctl log={work}/disk/load.log"
         },
         "replace": {

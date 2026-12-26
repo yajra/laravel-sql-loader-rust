@@ -492,8 +492,24 @@ async fn process_errors_hide_the_password(_app: Application) {
     }
 }
 
+const DATA_FILES: [&str; 4] = ["in.bad", "in.csv", "in.dis", "part-1.csv"];
+
 #[laravel::test(app = create)]
-async fn deletes_files_after_run(_app: Application) {
+async fn deletes_files_after_a_successful_run(_app: Application) {
+    check_deleted_files(0, &["part-1.csv"]).await;
+}
+
+#[laravel::test(app = create)]
+async fn keeps_data_files_after_a_failed_run(_app: Application) {
+    check_deleted_files(1, &DATA_FILES).await;
+}
+
+#[laravel::test(app = create)]
+async fn keeps_data_files_when_rows_are_rejected(_app: Application) {
+    check_deleted_files(2, &DATA_FILES).await;
+}
+
+async fn check_deleted_files(code: i32, expected: &[&str]) {
     let _disk = storage::fake("local").unwrap();
     let directory = tempfile::tempdir().unwrap();
     let path = |name: &str| directory.path().join(name).to_str().unwrap().to_owned();
@@ -508,7 +524,7 @@ async fn deletes_files_after_run(_app: Application) {
         process::result()
             .output("out")
             .error_output("err")
-            .exit_code(2)
+            .exit_code(code)
     });
     let mut loader = make()
         .await
@@ -526,16 +542,93 @@ async fn deletes_files_after_run(_app: Application) {
     assert_eq!(loader.output(), "No output available");
     assert_eq!(loader.error_output(), "No error output available");
 
-    assert_eq!(loader.execute().await.unwrap().exit_code(), Some(2));
-    assert!(!loader.successful());
+    assert_eq!(loader.execute().await.unwrap().exit_code(), Some(code));
+    assert_eq!(loader.successful(), code == 0);
     assert_eq!(loader.logs(), "load.log");
     assert_eq!(loader.output(), "out");
     assert_eq!(loader.error_output(), "err");
-    let left: Vec<_> = fs::read_dir(directory.path())
+    let mut left: Vec<_> = fs::read_dir(directory.path())
         .unwrap()
-        .map(|entry| entry.unwrap().file_name())
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
         .collect();
-    assert_eq!(left, ["part-1.csv"]);
+    left.sort();
+    assert_eq!(left, expected, "exit code {code}");
     let disk = storage::disk("local").unwrap();
     assert!(!disk.exists("load.ctl").await.unwrap());
+}
+
+#[test]
+fn passwords_are_quoted() {
+    for (password, expected) in [
+        ("", ""),
+        ("Oracle_1$#", "Oracle_1$#"),
+        ("123secret", r#""123secret""#),
+        ("a=b", r#""a=b""#),
+        ("p@s/s w'd", r#""p@s/s w'd""#),
+        (r"a\b", r#""a\b""#),
+        (r"a\b\\", r#""a\b\\\\""#),
+        (r"a\'b", r#""a\\'b""#),
+        (r#""p@ss""#, r#""p@ss""#),
+    ] {
+        let config = OracleConfig {
+            password: password.into(),
+            ..oracle("app")
+        };
+        assert_eq!(
+            crate::loader::user_id(&config),
+            format!("app/{expected}@db.test:1521/XE")
+        );
+    }
+}
+
+#[laravel::test(app = create)]
+async fn log_paths_match_sql_loader(_app: Application) {
+    let _disk = storage::fake("local").unwrap();
+    let processes = process::fake();
+    let last = || {
+        let ran = processes.ran();
+        ran.last().unwrap().arguments()[2]
+            .to_str()
+            .unwrap()
+            .to_owned()
+    };
+    for (path, expected) in [
+        ("/tmp/v1.2/users", "/tmp/v1.2/users.log"),
+        ("/tmp/users.txt", "/tmp/users.txt"),
+        ("/tmp/users.", "/tmp/users."),
+        ("/tmp/my logs/a.log", "'/tmp/my logs/a.log'"),
+        ("/tmp/it's.log", "\"/tmp/it's.log\""),
+        ("/tmp/it's \"q\".log", "\"/tmp/it's \"\"q\"\".log\""),
+        (r"/tmp/a\b.log", r"/tmp/a\\b.log"),
+        ("/dev/null", "/dev/null"),
+    ] {
+        let mut loader = make()
+            .await
+            .in_file("*")
+            .logs_to(path)
+            .into_table("users", ["id"]);
+        for _ in 0..2 {
+            loader.execute().await.unwrap();
+            assert_eq!(last(), format!("log={expected}"));
+        }
+    }
+
+    let mut loader = make()
+        .await
+        .in_file("*")
+        .control_file_name("load")
+        .logs_to("")
+        .into_table("users", ["id"]);
+    loader.execute().await.unwrap();
+    assert!(last().ends_with("load.log"), "{}", last());
+
+    let mut loader = make()
+        .await
+        .in_file("*")
+        .logs_to("/dev/null")
+        .into_table("users", ["id"])
+        .delete_files_after_run();
+    loader.execute().await.unwrap();
+    assert_eq!(loader.logs(), "No log file available");
+    assert!(std::path::Path::new("/dev/null").exists());
 }

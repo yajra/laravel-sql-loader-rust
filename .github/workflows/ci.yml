@@ -75,8 +75,8 @@ jobs:
           ORACLE_CONTAINER: ${{ job.services.oracle.id }}
         run: |
           password="Ci9$(openssl rand -hex 12)"
-          # SQL*Loader needs quotes around this one.
-          alt_password="Ci9@/ '$(openssl rand -hex 12)"
+          # SQL*Loader needs quotes around this one. Oracle 21c allows 30 bytes.
+          alt_password="Ci9@/ '$(openssl rand -hex 10)"
           echo "::add-mask::$password"
           echo "::add-mask::$alt_password"
           {

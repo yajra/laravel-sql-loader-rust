@@ -173,20 +173,25 @@ async fn loads() {
     // Insert loads into an empty table. The first of several files has the
     // headers, the other connection's password needs quoting and so does the
     // log path.
-    fs::create_dir(path("my \\logs")).unwrap();
+    fs::create_dir(path("my \\ \"it's\" \\\"logs")).unwrap();
     fs::write(path("part-1.csv"), "name,dept_id\nA,1\n").unwrap();
     fs::write(path("part-2.csv"), "B,2\n").unwrap();
     let mut load = loader
         .make()
         .connection("backup")
         .mode(Mode::Insert)
-        .logs_to(path("my \\logs/load"))
+        .logs_to(path("my \\ \"it's\" \\\"logs/load"))
         .in_file(path("part-*.csv"))
         .with_headers()
         .into_table("rs_loads", []);
     load.execute().await.unwrap();
     let logs = load.logs();
-    assert!(directory.path().join("my \\logs/load.log").exists());
+    assert!(
+        directory
+            .path()
+            .join("my \\ \"it's\" \\\"logs/load.log")
+            .exists()
+    );
     assert!(load.successful(), "{} {logs}", load.output());
     assert_eq!(rows(&backup, SELECT).await.len(), 2, "{logs}");
     assert_eq!(rows(&oracle, SELECT).await.len(), 2);

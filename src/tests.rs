@@ -598,6 +598,7 @@ async fn log_paths_match_sql_loader(_app: Application) {
         ("/tmp/users.", "/tmp/users."),
         ("/tmp/my logs/a.log", "'/tmp/my logs/a.log'"),
         ("/tmp/it's.log", "\"/tmp/it's.log\""),
+        ("/tmp/it's \"q\".log", "\"/tmp/it's \"\"q\"\".log\""),
         (r"/tmp/a\b.log", r"/tmp/a\\b.log"),
         ("/dev/null", "/dev/null"),
     ] {

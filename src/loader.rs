@@ -616,7 +616,8 @@ fn quote_password(password: &str) -> String {
     out
 }
 
-/// Quote a path that SQL*Loader would split into several values.
+/// Quote a path that SQL*Loader would split into several values. A quote
+/// inside the same quotes is doubled.
 fn quote_path(path: &str) -> String {
     // Backslashes are escapes, but on Windows they separate directories.
     let path = if cfg!(windows) {
@@ -628,7 +629,7 @@ fn quote_path(path: &str) -> String {
     if !path.contains(special) {
         path
     } else if path.contains('\'') {
-        format!("\"{path}\"")
+        format!("\"{}\"", path.replace('"', "\"\""))
     } else {
         format!("'{path}'")
     }

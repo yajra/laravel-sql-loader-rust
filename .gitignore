@@ -1,0 +1,7 @@
+/target/
+**/storage/
+.env
+*.sqlite
+*.sqlite-*
+.DS_Store
+__pycache__/

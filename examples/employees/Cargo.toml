@@ -1,0 +1,15 @@
+[package]
+name = "employees"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+laravel = { workspace = true }
+laravel-oracle = { workspace = true }
+laravel-sql-loader = { path = "../.." }
+tracing = "0.1"
+
+[dev-dependencies]
+serde_json = "1"
+tempfile = "3"

@@ -1,0 +1,216 @@
+{
+    "columns": [
+        {
+            "name": "id",
+            "type": "number",
+            "nullable": false,
+            "default": null,
+            "length": 255
+        },
+        {
+            "name": "name",
+            "type": "varchar2",
+            "nullable": false,
+            "default": null,
+            "length": 255
+        },
+        {
+            "name": "email",
+            "type": "varchar2",
+            "nullable": false,
+            "default": null,
+            "length": 255
+        },
+        {
+            "name": "is_active",
+            "type": "char",
+            "nullable": false,
+            "default": "'1' ",
+            "length": 1
+        },
+        {
+            "name": "is_admin",
+            "type": "char",
+            "nullable": false,
+            "default": null,
+            "length": 1
+        },
+        {
+            "name": "flag",
+            "type": "char",
+            "nullable": true,
+            "default": null,
+            "length": 1
+        },
+        {
+            "name": "code",
+            "type": "char",
+            "nullable": false,
+            "default": null,
+            "length": 2
+        },
+        {
+            "name": "born",
+            "type": "date",
+            "nullable": true,
+            "default": null,
+            "length": 255
+        },
+        {
+            "name": "created_at",
+            "type": "timestamp(0)",
+            "nullable": true,
+            "default": null,
+            "length": 255
+        },
+        {
+            "name": "updated_at",
+            "type": "timestamp(6)",
+            "nullable": true,
+            "default": null,
+            "length": 255
+        },
+        {
+            "name": "zoned_at",
+            "type": "timestamp(6) with time zone",
+            "nullable": true,
+            "default": null,
+            "length": 255
+        }
+    ],
+    "loaders": {
+        "basic": {
+            "control": "OPTIONS(skip=1, load=2)\nLOAD DATA\nCHARACTERSET AL32UTF8\nINFILE '{data}/users.dat'\nAPPEND\nINTO TABLE \"USERS\"\nFIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n  id,\n  name,\n  email\n)\n\n",
+            "command": "/usr/local/bin/sqlldr userid=app/secret@db.test:1521/XE control={work}/disk/load.ctl log={work}/disk/load.log"
+        },
+        "files": {
+            "control": "OPTIONS()\nLOAD DATA\nCHARACTERSET AL32UTF8\nINFILE '{data}/users.dat' \"fix 80\" BADFILE 'users.bad' DISCARDFILE 'users.dis' DISCARDMAX 1\nINFILE '{data}/roles.dat'\nAPPEND\nINTO TABLE \"USERS\"\nFIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n  id\n)\n\nINTO TABLE \"APP\".\"ROLES\"\nFIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n  name,\n  slug\n)\n\n",
+            "command": "/usr/local/bin/sqlldr userid=app/secret@db.test:1521/XE control={work}/disk/load.ctl log={work}/disk/load.log"
+        },
+        "begin data": {
+            "control": "OPTIONS()\nLOAD DATA\nCHARACTERSET AL32UTF8\nINFILE *\nTRUNCATE\nINTO TABLE \"USERS\"\nFIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n  name,\n  id\n)\n\nBEGINDATA\nJohn,1\n\"Jim, K\",2\n\"a\"\"b\",\n\"x y\",1\n\"back\\slash\",\n\"q\\\"x\"\"y\",1.5\n\"line\nbreak\",\"tab\t\"\n,é",
+            "command": "/usr/local/bin/sqlldr userid=app/secret@db.test:1521/XE control={work}/disk/load.ctl log={work}/disk/load.log"
+        },
+        "headers": {
+            "control": "OPTIONS(skip=1)\nLOAD DATA\nCHARACTERSET AL32UTF8\nINFILE '{work}/every.csv'\nAPPEND\nINTO TABLE \"USERS\"\nFIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n  \"ID\",\n  \"NAME\",\n  \"IS_ACTIVE\" \"DECODE(:is_active, '', '1', :is_active)\",\n  \"IS_ADMIN\" \"DECODE(:is_admin, '', '0', :is_admin)\",\n  \"FLAG\",\n  \"CODE\",\n  \"BORN\" DATE,\n  \"CREATED_AT\" DATE,\n  \"UPDATED_AT\" DATE,\n  \"ZONED_AT\",\n  \"ODD COL\" FILLER\n)\n\n",
+            "command": "/usr/local/bin/sqlldr userid=app/secret@db.test:1521/XE control={work}/disk/load.ctl log={work}/disk/load.log"
+        },
+        "wildcard": {
+            "control": "OPTIONS(skip=1)\nLOAD DATA\nCHARACTERSET AL32UTF8\nINFILE '{data}/wildcard/*.dat'\nAPPEND\nINTO TABLE \"USERS\"\nFIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n  \"NAME\",\n  \"EMAIL\"\n)\n\n",
+            "command": "/usr/local/bin/sqlldr userid=app/secret@db.test:1521/XE control={work}/disk/load.ctl log={work}/disk/load.log"
+        },
+        "constants": {
+            "control": "OPTIONS(skip=1)\nLOAD DATA\nCHARACTERSET AL32UTF8\nINFILE '{data}/users.dat'\nAPPEND\nINTO TABLE \"USERS\"\nFIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'\nDATE FORMAT 'YYYY-MM-DD'\nTIMESTAMP FORMAT 'YYYY-MM-DD'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD'\nTRAILING NULLCOLS\n(\n  \"NAME\",\n  \"EMAIL\",\n  created_by CONSTANT 1,\n  updated_at EXPRESSION \"current_timestamp(3)\"\n)\n\n",
+            "command": "/usr/local/bin/sqlldr userid=app/secret@db.test:1521/XE control={work}/disk/load.ctl log={work}/disk/load.log"
+        },
+        "insert": {
+            "control": "OPTIONS()\nLOAD DATA\nCHARACTERSET WE8ISO8859P1\nINFILE *\nTRUNCATE\nINTO TABLE \"USERS\"\nFIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n  id\n)\n\n",
+            "command": "/usr/local/bin/sqlldr userid=app/secret@db.test:1521/XE control={work}/disk/load.ctl log={work}/disk/load.log"
+        },
+        "replace": {
+            "control": "OPTIONS()\nLOAD DATA\n\nINFILE *\nREPLACE\nINTO TABLE \"USERS\"\nFIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n)\n\n",
+            "command": "/usr/local/bin/sqlldr userid=app/secret@db.test:1521/XE control={work}/disk/load.ctl log={work}/disk/load.log"
+        },
+        "table options": {
+            "control": "OPTIONS()\nLOAD DATA\nCHARACTERSET AL32UTF8\nINFILE *\nAPPEND\nINTO TABLE \"USERS\"\nWHEN id > '0'\nFIELDS CSV WITHOUT EMBEDDED\nDATE FORMAT \"YYYY\"\n(\n  id\n)\n\nINTO TABLE \"USERS\"\nFIELDS CSV WITH EMBEDDED TERMINATED BY '|'\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n  id\n)\n\nINTO TABLE \"USERS\"\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n  id\n)\n\n",
+            "command": "/usr/local/bin/sqlldr userid=app/secret@db.test:1521/XE control={work}/disk/load.ctl log={work}/disk/load.log"
+        },
+        "backup": {
+            "control": "OPTIONS()\nLOAD DATA\nCHARACTERSET AL32UTF8\nINFILE *\nAPPEND\nINTO TABLE \"USERS\"\nFIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"'\nDATE FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP FORMAT 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTIMESTAMP WITH LOCAL TIME ZONE 'YYYY-MM-DD\"T\"HH24:MI:SS.\"000000Z\"'\nTRAILING NULLCOLS\n(\n  id\n)\n\n",
+            "command": "/usr/local/bin/sqlldr userid=backup/secret@db.test:1521/XE control={work}/disk/load.ctl log={work}/disk/load.log"
+        }
+    },
+    "csv": "id,\"full name\"\n1,\"John Doe\"\n2,\"Jane\"\" Doe\"\n3,\n4,\"a\\\"b\"\"c\"\n5,\"cr\rlf\n\"\n6,\" lead\"\n7,0.1\n8,plain\n",
+    "headers": [
+        {
+            "content": "NAME,EMAIL,PHONE\n\nx",
+            "headers": [
+                "NAME",
+                "EMAIL",
+                "PHONE"
+            ]
+        },
+        {
+            "content": "\n1,John\n",
+            "headers": [
+                ""
+            ]
+        },
+        {
+            "content": "",
+            "headers": []
+        },
+        {
+            "content": "a,b\r\n1,2\r\n",
+            "headers": [
+                "a",
+                "b"
+            ]
+        },
+        {
+            "content": "\"a,1\",\"b\"\"c\",d\n",
+            "headers": [
+                "a,1",
+                "b\"c",
+                "d"
+            ]
+        },
+        {
+            "content": "\"multi\nline\",b\n",
+            "headers": [
+                "multiline",
+                "b"
+            ]
+        },
+        {
+            "content": "a, \"b\" ,c \n",
+            "headers": [
+                "a",
+                "b ",
+                "c "
+            ]
+        },
+        {
+            "content": ",,\n",
+            "headers": [
+                "",
+                "",
+                ""
+            ]
+        },
+        {
+            "content": "\"a\"x,b\n",
+            "headers": [
+                "ax",
+                "b"
+            ]
+        },
+        {
+            "content": "\"a\\\"b\",c\n",
+            "headers": [
+                "a\\\"b",
+                "c"
+            ]
+        },
+        {
+            "content": "a\"b,c\n",
+            "headers": [
+                "a\"b",
+                "c"
+            ]
+        },
+        {
+            "content": "last",
+            "headers": [
+                "last"
+            ]
+        },
+        {
+            "content": "﻿id,name\n",
+            "headers": [
+                "﻿id",
+                "name"
+            ]
+        }
+    ]
+}
